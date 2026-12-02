@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"net/http"
@@ -11,14 +12,21 @@ import (
 	firebase "firebase.google.com/go/v4"
 	fbauth "firebase.google.com/go/v4/auth"
 	"google.golang.org/api/option"
+
+	"apirest/internal/auth"
+	"apirest/internal/db"
 )
 
-const cloudflareAPI = "https://api.cloudflare.com/client/v4"
+const (
+	cloudflareAPI = "https://api.cloudflare.com/client/v4"
+	dbPath        = "data/app.db"
+)
 
 // api guarda los clientes base. Las rutas se agregan en handler.
 type api struct {
 	auth      *fbauth.Client
 	http      *http.Client
+	db        *sql.DB
 	baseURL   string
 	accountID string
 	apiToken  string
@@ -43,6 +51,7 @@ func run() error {
 	}
 
 	ctx := context.Background()
+	// Inicializa Firebase Auth.
 	app, err := firebase.NewApp(ctx, nil, option.WithCredentialsFile(cred))
 	if err != nil {
 		return fmt.Errorf("firebase: %w", err)
@@ -52,9 +61,18 @@ func run() error {
 		return fmt.Errorf("firebase auth: %w", err)
 	}
 
+	// Abre la DB ubicada en ese path.
+	database, err := db.Open(dbPath)
+	if err != nil {
+		return fmt.Errorf("sqlite: %w", err)
+	}
+	// Cierra la DB al detener la API.
+	defer database.Close()
+
 	api := &api{
 		auth:      authClient,
 		http:      &http.Client{Timeout: 30 * time.Second},
+		db:        database,
 		baseURL:   cloudflareAPI,
 		accountID: accountID,
 		apiToken:  apiToken,
@@ -65,5 +83,11 @@ func run() error {
 }
 
 func (a *api) handler() http.Handler {
-	return http.NewServeMux()
+	mux := http.NewServeMux()
+	return mux
+}
+
+// protect exige el ID token de Firebase antes de ejecutar h.
+func (a *api) protect(h http.Handler) http.Handler {
+	return auth.Require(a.auth)(h)
 }
