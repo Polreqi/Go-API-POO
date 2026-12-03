@@ -56,4 +56,12 @@ func migrate(database *sql.DB) error {
 }
 
 // schemaSQL define las entidades de la BD.
-const schemaSQL = ``
+// id: 32 caracteres hex aleatorios
+const schemaSQL = `
+CREATE TABLE IF NOT EXISTS ejercicios (
+	id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))) NOT NULL,
+	nombre TEXT NOT NULL CHECK (length(nombre) <= 35),
+	videoId TEXT NOT NULL,
+	ownerId TEXT NOT NULL,
+	compartir INTEGER NOT NULL DEFAULT 0 CHECK (compartir IN (0, 1))
+);`

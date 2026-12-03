@@ -32,6 +32,7 @@ func UserID(ctx context.Context) (string, bool) {
 // Si es válido, el handler siguiente lee el uid con UserID.
 func Require(client *fbauth.Client) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
+		// 'next' es la función asociada a la ruta que se está ejecutando. Es 'h' en main.go.
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			
 			// Obtiene el JWT

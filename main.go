@@ -15,6 +15,7 @@ import (
 
 	"apirest/internal/auth"
 	"apirest/internal/db"
+	"apirest/internal/ejercicios"
 )
 
 const (
@@ -79,13 +80,36 @@ func run() error {
 	}
 
 	log.Printf("escuchando en :%s", port)
+
+	// Inicia el servidor HTTP y sirve las request al multiplexor de rutas.
 	return http.ListenAndServe(":"+port, api.handler())
 }
 
+
+
+// Armado de las rutas. Se ejecuta 1 vez al iniciar la API.
 func (a *api) handler() http.Handler {
+	// Multiplexor de rutas
 	mux := http.NewServeMux()
+
+
+	// Instancia del handler de ejercicios.
+	ej := &ejercicios.Handler{DB: a.db}
+	// Rutas de ejercicios.
+	mux.Handle("POST /ejercicios", a.protect(http.HandlerFunc(ej.Create)))
+	mux.Handle("GET /ejercicios", a.protect(http.HandlerFunc(ej.List)))
+	mux.Handle("PUT /ejercicios/{id}", a.protect(http.HandlerFunc(ej.Update)))
+	mux.Handle("DELETE /ejercicios/{id}", a.protect(http.HandlerFunc(ej.Delete)))
+	
+	
+	
+	
 	return mux
 }
+
+
+
+
 
 // protect exige el ID token de Firebase antes de ejecutar h.
 func (a *api) protect(h http.Handler) http.Handler {
