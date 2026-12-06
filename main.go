@@ -94,7 +94,13 @@ func (a *api) handler() http.Handler {
 
 
 	// Instancia del handler de ejercicios.
-	ej := &ejercicios.Handler{DB: a.db}
+	ej := &ejercicios.Handler{
+		DB:        a.db,
+		HTTP:      a.http,
+		BaseURL:   a.baseURL,
+		AccountID: a.accountID,
+		APIToken:  a.apiToken,
+	}
 	// Rutas de ejercicios.
 	mux.Handle("POST /ejercicios", a.protect(http.HandlerFunc(ej.Create)))
 	mux.Handle("GET /ejercicios", a.protect(http.HandlerFunc(ej.List)))
@@ -104,7 +110,21 @@ func (a *api) handler() http.Handler {
 	
 	
 	
-	return mux
+	return withCORS(mux)
+}
+
+// withCORS responde el preflight OPTIONS y permite que el navegador lea la API desde otro origen.
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 

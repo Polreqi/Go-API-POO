@@ -57,6 +57,17 @@ func migrate(database *sql.DB) error {
 
 // schemaSQL define las entidades de la BD.
 // id: 32 caracteres hex aleatorios
+
+/*
+	Viene del cliente
+	- ownerId (del JWT)
+
+	Para creación:  'nombre' y 'compartir'
+	Para actualización: 'nombre' y 'compartir' (no se actualiza video)
+	Para eliminar: 'id'
+
+	Para leer: JWT
+*/
 const schemaSQL = `
 CREATE TABLE IF NOT EXISTS ejercicios (
 	id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))) NOT NULL,
