@@ -102,13 +102,18 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	// Finaliza y se retorna la response.
 }
 
+
+
+
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
+	// Obtiene el id del usuario
 	ownerID, ok := auth.UserID(r.Context())
 	if !ok {
 		http.Error(w, "no autorizado", http.StatusUnauthorized)
 		return
 	}
 
+	// Selecciona todos los ejercicios
 	rows, err := h.DB.QueryContext(r.Context(), `
 		SELECT id, nombre, videoId, ownerId, compartir
 		FROM ejercicios
@@ -120,6 +125,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
+	// Formatea los ejercicios
 	ejercicios := []Ejercicio{}
 	for rows.Next() {
 		var ej Ejercicio
@@ -136,19 +142,27 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Éxito
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(ejercicios); err != nil {
 		log.Printf("responder ejercicios: %v", err)
 	}
 }
 
+
+
+
+
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
+	// Obtiene id del usuario
 	ownerID, ok := auth.UserID(r.Context())
 	if !ok {
 		http.Error(w, "no autorizado", http.StatusUnauthorized)
 		return
 	}
 
+
+	// Decodifica el body de la request
 	var req createRequest
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -157,12 +171,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Crea una nueva instancia de 'ejercicio'
 	ej, err := NewEjercicio(req.Nombre, ownerID, req.Compartir)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
+	// Actualiza el ejercicio
 	err = h.DB.QueryRowContext(r.Context(), `
 		UPDATE ejercicios
 		SET nombre = ?, compartir = ?
@@ -180,21 +196,52 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+
+	// Éxito
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(ej); err != nil {
 		log.Printf("responder ejercicio: %v", err)
 	}
 }
 
+
+
+
+
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+	// Obtiene id del usuario
 	ownerID, ok := auth.UserID(r.Context())
 	if !ok {
 		http.Error(w, "no autorizado", http.StatusUnauthorized)
 		return
 	}
 
+	// Obtiene desde el param el id del ejercicio a eliminar
 	id := r.PathValue("id")
-	res, err := h.DB.ExecContext(r.Context(), `
+	var videoID string
+	// Obtiene el videoId del ejercicio a eliminar
+	err := h.DB.QueryRowContext(r.Context(), `
+		SELECT videoId FROM ejercicios
+		WHERE id = ? AND ownerId = ?`, id, ownerID).Scan(&videoID)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "ejercicio no encontrado", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		log.Printf("eliminar ejercicio: %v", err)
+		http.Error(w, "no se pudo eliminar el ejercicio", http.StatusInternalServerError)
+		return
+	}
+
+	// Elimina el video
+	if err := DeleteVideo(r.Context(), h.HTTP, h.BaseURL, h.AccountID, h.APIToken, videoID); err != nil {
+		log.Printf("eliminar video: %v", err)
+		http.Error(w, "no se pudo eliminar el video", http.StatusBadGateway)
+		return
+	}
+
+	// Elimina el ejercicio
+	_, err = h.DB.ExecContext(r.Context(), `
 		DELETE FROM ejercicios
 		WHERE id = ? AND ownerId = ?`, id, ownerID)
 	if err != nil {
@@ -202,15 +249,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no se pudo eliminar el ejercicio", http.StatusInternalServerError)
 		return
 	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		log.Printf("eliminar ejercicio: %v", err)
-		http.Error(w, "no se pudo eliminar el ejercicio", http.StatusInternalServerError)
-		return
-	}
-	if n == 0 {
-		http.Error(w, "ejercicio no encontrado", http.StatusNotFound)
-		return
-	}
+
+
+	// Éxito
 	w.WriteHeader(http.StatusNoContent)
 }

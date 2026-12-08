@@ -14,6 +14,7 @@ import (
 	"google.golang.org/api/option"
 
 	"apirest/internal/auth"
+	"apirest/internal/cuenta"
 	"apirest/internal/db"
 	"apirest/internal/ejercicios"
 )
@@ -106,10 +107,26 @@ func (a *api) handler() http.Handler {
 	mux.Handle("GET /ejercicios", a.protect(http.HandlerFunc(ej.List)))
 	mux.Handle("PUT /ejercicios/{id}", a.protect(http.HandlerFunc(ej.Update)))
 	mux.Handle("DELETE /ejercicios/{id}", a.protect(http.HandlerFunc(ej.Delete)))
+
+
+
+
 	
-	
-	
-	
+	// Rutas de 'cuenta'
+	ct := &cuenta.Handler{
+		DB:        a.db,
+		Auth:      a.auth,
+		HTTP:      a.http,
+		BaseURL:   a.baseURL,
+		AccountID: a.accountID,
+		APIToken:  a.apiToken,
+	}
+	mux.Handle("DELETE /cuenta", a.protect(http.HandlerFunc(ct.Delete)))
+
+
+
+
+
 	return withCORS(mux)
 }
 
