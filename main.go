@@ -102,12 +102,15 @@ func (a *api) handler() http.Handler {
 		AccountID: a.accountID,
 		APIToken:  a.apiToken,
 	}
-	// Rutas de ejercicios.
+	// Rutas de ejercicios
 	mux.Handle("POST /ejercicios", a.protect(http.HandlerFunc(ej.Create)))
 	mux.Handle("GET /ejercicios", a.protect(http.HandlerFunc(ej.List)))
 	mux.Handle("PUT /ejercicios/{id}", a.protect(http.HandlerFunc(ej.Update)))
 	mux.Handle("DELETE /ejercicios/{id}", a.protect(http.HandlerFunc(ej.Delete)))
 
+	// Ejercicios compartidos
+	mux.Handle("GET /ejercicios/compartidos/{id}", a.protect(http.HandlerFunc(ej.Shared)))
+	mux.Handle("POST /ejercicios/compartidos/{id}/clonar", a.protect(http.HandlerFunc(ej.Clone)))
 
 
 
