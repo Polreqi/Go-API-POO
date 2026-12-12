@@ -31,22 +31,37 @@ func Paralelo(w http.ResponseWriter, r *http.Request) {
 
 
 	// Ejecución de las tareas
+
+	// Se definen 2 tareas
 	nombres := []string{"tarea 1", "tarea 2"}
+	// Se definen 2 tiempos de espera, para cada tarea
 	esperas := []time.Duration{2 * time.Second, time.Second}
+	// Cronómetro: para medir el tiempo que tardan las tareas
 	inicio := time.Now()
+	// Array para guardar las tareas terminadas
 	resultados := make([]string, 0, len(nombres))
+	
+	// Probar GoRoutines
 	if req.Paralelo {
+		// Se crea un canal
 		ch := make(chan string)
+		// Se iteran las tareas
 		for i, nombre := range nombres {
+			// GoRoutine para ejecutar cada tarea
 			go func(nombre string, espera time.Duration) {
 				time.Sleep(espera)
+				// Se envía el nombre de la tarea al canal
 				ch <- nombre
 			}(nombre, esperas[i])
 		}
+		// Se guardan los nombres del canal en 'resultados'
 		for range nombres {
 			resultados = append(resultados, <-ch)
 		}
-	} else {
+	} 
+	// Ejecución secuencial
+	else {
+		// Itera las tareas. Ejecuta la lógica secuencialmente.
 		for i, nombre := range nombres {
 			time.Sleep(esperas[i])
 			resultados = append(resultados, nombre)
