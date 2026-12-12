@@ -15,10 +15,8 @@ import (
 	fbauth "firebase.google.com/go/v4/auth"
 )
 
-
 // Struct privado usado como clave para el UID
 type userIDKey struct{}
-
 
 // Función pública.
 // devuelve el uid guardado.
@@ -28,13 +26,18 @@ func UserID(ctx context.Context) (string, bool) {
 	return uid, uid != ""
 }
 
+// WithUserID guarda el uid en el contexto para las pruebas.
+func WithUserID(ctx context.Context, uid string) context.Context {
+	return context.WithValue(ctx, userIDKey{}, uid)
+}
+
 // Require exige "Authorization: Bearer <jwt>".
 // Si es válido, el handler siguiente lee el uid con UserID.
 func Require(client *fbauth.Client) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		// 'next' es la función asociada a la ruta que se está ejecutando. Es 'h' en main.go.
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			
+
 			// Obtiene el JWT
 			idToken := bearerToken(r.Header.Get("Authorization"))
 			if idToken == "" {

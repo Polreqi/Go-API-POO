@@ -16,6 +16,7 @@ import (
 	"apirest/internal/auth"
 	"apirest/internal/cuenta"
 	"apirest/internal/db"
+	"apirest/internal/demo"
 	"apirest/internal/ejercicios"
 )
 
@@ -112,9 +113,10 @@ func (a *api) handler() http.Handler {
 	mux.Handle("GET /ejercicios/compartidos/{id}", a.protect(http.HandlerFunc(ej.Shared)))
 	mux.Handle("POST /ejercicios/compartidos/{id}/clonar", a.protect(http.HandlerFunc(ej.Clone)))
 
-
-
 	
+	// Ruta para probar GoRoutines y Channels
+	mux.Handle("POST /demo/paralelo", a.protect(http.HandlerFunc(demo.Paralelo)))
+
 	// Rutas de 'cuenta'
 	ct := &cuenta.Handler{
 		DB:        a.db,
