@@ -31,7 +31,6 @@ func Paralelo(w http.ResponseWriter, r *http.Request) {
 
 
 	// Ejecución de las tareas
-
 	// Se definen 2 tareas
 	nombres := []string{"tarea 1", "tarea 2"}
 	// Se definen 2 tiempos de espera, para cada tarea
@@ -58,9 +57,7 @@ func Paralelo(w http.ResponseWriter, r *http.Request) {
 		for range nombres {
 			resultados = append(resultados, <-ch)
 		}
-	} 
-	// Ejecución secuencial
-	else {
+	} else { // Ejecución secuencial
 		// Itera las tareas. Ejecuta la lógica secuencialmente.
 		for i, nombre := range nombres {
 			time.Sleep(esperas[i])
@@ -71,7 +68,7 @@ func Paralelo(w http.ResponseWriter, r *http.Request) {
 	// Respuesta al cliente
 	w.Header().Set("Content-Type", "application/json")
 	err := json.NewEncoder(w).Encode(struct {
-		Paralelo   bool     `json:"paralelo"`
+		Concurrencia   bool     `json:"concurrencia"`
 		DuracionMs int64    `json:"duracionMs"`
 		Resultados []string `json:"resultados"`
 	}{req.Paralelo, time.Since(inicio).Milliseconds(), resultados})
